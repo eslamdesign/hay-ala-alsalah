@@ -241,7 +241,11 @@ const STR = {
   ageYes:"أنا عندي 18 سنة أو أكتر",ageNo:"لا، أنا أصغر",
   ageBlock:"الدردشة دي للبالغين فقط",
   tThemes:"الثيمات",tAdd:"ضيفه في الأصدقاء",tReport:"إبلاغ",tBlock:"حظر",tExit:"خروج",
-  demoBack:"أهلًا! رجعت تكلمني 😊"},
+  demoBack:"أهلًا! رجعت تكلمني 😊",
+  aiName:"صديق ذكي 🤖",aiBadge:"ذكاء اصطناعي 🤖 • متصل دلوقتي",
+  aiNote:"🤖 ده «صديق ذكي»، ذكاء اصطناعي بيكلمك لحد ما ييجي حد حقيقي. دوس تخطي أي وقت عشان تدور على حد حقيقي.",
+  aiRealNotice:"👀 في حد حقيقي دخل! دوس تخطي ⏭ عشان تكلمه",
+  aiFriendStatus:"صديق ذكي • ذكاء اصطناعي 🤖"},
  en:{title:"Sadeeq | Chat with a Stranger",appName:"Sadeeq",
   meta:"Random chat with people from any country, no sign-up. Add people you like to your friends and chat again anytime.",
   sub:"Chat with a stranger from any country",lblNick:"Your nickname",nickPh:"e.g. Alex",
@@ -271,7 +275,11 @@ const STR = {
   ageYes:"I am 18 or older",ageNo:"No, I'm younger",
   ageBlock:"This chat is for adults only",
   tThemes:"Themes",tAdd:"Add to friends",tReport:"Report",tBlock:"Block",tExit:"Exit",
-  demoBack:"Hey! You came back 😊"}
+  demoBack:"Hey! You came back 😊",
+  aiName:"Smart Friend 🤖",aiBadge:"AI companion 🤖 • Online now",
+  aiNote:"🤖 This is Smart Friend, an AI companion chatting with you until a real person arrives. Tap Skip anytime to look for a real person.",
+  aiRealNotice:"👀 A real person just joined! Tap Skip ⏭ to chat with them",
+  aiFriendStatus:"Smart Friend • AI companion 🤖"}
 };
 const t = k => STR[LANG][k];
 function applyLang(){
@@ -442,19 +450,137 @@ function bubble(t, mine){
 }
 function scrollMsgs(){ const m=$("msgs"); m.scrollTop=m.scrollHeight; }
 function setPeerHead(){
-  $("peerName").textContent = peer.nick + " • " + countryName(peer.country);
-  $("peerEmoji").textContent = peer.gender==="female" ? "👩" : "👨";
-  $("peerDot").className = "dot" + (peer.online?" on":"");
-  $("peerStatus").textContent = peer.online ? t("online") : t("offline");
+  if(peer.ai){
+    $("peerName").textContent = t("aiName");
+    $("peerEmoji").textContent = "🤖";
+    $("peerDot").className = "dot on";
+    $("peerStatus").textContent = t("aiBadge");
+  } else {
+    $("peerName").textContent = peer.nick + " • " + countryName(peer.country);
+    $("peerEmoji").textContent = peer.gender==="female" ? "👩" : "👨";
+    $("peerDot").className = "dot" + (peer.online?" on":"");
+    $("peerStatus").textContent = peer.online ? t("online") : t("offline");
+  }
   $("skipBtn").style.display = friendChat ? "none" : "";
   $("addFriendBtn").style.display = friendChat ? "none" : "";
+  $("reportBtn").style.display = peer.ai ? "none" : "";
+  $("blockBtn").style.display = peer.ai ? "none" : "";
 }
 function peerSays(text, delay){
   const tp=document.createElement("div"); tp.className="typing"; tp.textContent=t("typing");
   setTimeout(()=>{ $("msgs").appendChild(tp); scrollMsgs(); }, Math.max(300,delay-900));
   chatTimer=setTimeout(()=>{ tp.remove(); bubble(clean(text),false); }, delay);
 }
+/* ---------- AI fallback companion (after 60s with no real match) ---------- */
+const AI_WAIT_MS = 60000;
+let aiTimer=null, aiActive=false, aiNoticeShown=false, aiTurn=0, aiSession=0;
+let currentWant={c:"ANY",g:"any"};
+function clearAiTimer(){ if(aiTimer){ clearTimeout(aiTimer); aiTimer=null; } }
+function stopAiWatch(){
+  aiSession++;
+  if(FB && FB.unsubAiWaiters){ try{FB.unsubAiWaiters();}catch(e){} FB.unsubAiWaiters=null; }
+}
+function endAiChat(){ clearAiTimer(); stopAiWatch(); aiActive=false; aiNoticeShown=false; }
+const AI_LINES = {
+ ar:{
+  greet:["أهلًا بيك 👋 أنا صديقك الذكي، موجود أكلمك لحد ما ييجي حد حقيقي. عامل إيه النهاردة؟","هلا بيك 😊 يومك ماشي إزاي؟","أهلًا أهلًا 👋 تحب نتكلم في إيه على ما ييجي حد حقيقي؟"],
+  how:["أنا تمام، مبسوط إني بكلمك 😊 وانت عامل إيه بجد؟","كويس الحمد لله، وانت أخبارك إيه؟","تمام أوي! قولي بقى، إيه أحلى حاجة حصلت معاك النهاردة؟"],
+  who:["أنا «صديق ذكي» 🤖 ذكاء اصطناعي، مش بني آدم حقيقي. موجود هنا عشان متستناش لوحدك لحد ما ييجي حد حقيقي.","أنا صديق ذكي، برنامج ذكاء اصطناعي بيحب الدردشة 😊 وانت اسمك إيه؟"],
+  country:["أنا معنديش بلد، أنا عايش جوه التطبيق 🤖 بس بحب أعرف عن بلدك. إيه أكتر حاجة بتحبها فيها؟","أنا من عالم الإنترنت 😄 قولي انت، بلدك مشهورة بإيه؟"],
+  age:["معنديش سن، أنا برنامج 🤖 بس خبرتي في الكلام كبيرة. وانت بتعمل إيه في حياتك؟"],
+  bored:["الزهق وحش، عارف 😅 طب نلعب لعبة أسئلة سريعة؟ لو تقدر تسافر أي بلد دلوقتي، تروح فين؟","تعالى نكسر الملل: إيه آخر فيلم أو مسلسل شفته وعجبك؟","طب قولي نكتة أو موقف ضحكك قريب 😄"],
+  sad:["سلامتك، مالك؟ احكيلي براحتك، أنا سامعك 💙","يوم تقيل؟ خد نفس عميق، وكل حاجة هتعدي. تحب تحكي إيه مضايقك؟"],
+  work:["الشغل عامل معاك إيه؟ بتحب اللي بتعمله ولا نفسك تغيّره؟","قولي عن شغلك أو دراستك، إيه أصعب حاجة فيه؟"],
+  football:["الكورة دي عشق ⚽ بتشجع مين؟ وآخر ماتش شفته كان إمتى؟","أنا بحب حماس الماتشات! فريقك المفضل مين؟"],
+  music:["بتسمع إيه اليومين دول؟ 🎵 ابعتلي اسم أغنية بتحبها.","المزيكا بتغيّر المود فعلًا. مين مطربك المفضل؟"],
+  food:["الكلام عن الأكل بيجوّع 😋 إيه أكلة بلدك اللي متقدرش تقاومها؟","أنا لو كنت بني آدم كنت هاكل محشي كل يوم 😄 وانت؟"],
+  travel:["السفر متعة ✈️ سافرت فين قبل كده؟ ونفسك تروح فين؟","لو معاك تذكرة مجانية لأي حتة، هتختار فين؟"],
+  thanks:["العفو، أنا مبسوط بالكلام معاك 😊","أي وقت! تحب نكمل كلام في إيه؟"],
+  bye:["مع السلامة 👋 كان كلام حلو. ولو دوست تخطي هتدور على حد حقيقي.","باي باي 😊 أتمنى يومك يكون حلو."],
+  personal:["خلينا هنا أحسن 😊 ومتشاركش رقمك أو بياناتك الشخصية مع أي حد، حتى معايا.","مش هقدر أتواصل بره التطبيق، بس نقدر نكمل كلام هنا براحتنا."],
+  ack:["تمام 😊 وبعدين؟ كملّي.","أيوه فاهمك. وإيه كمان؟","حلو. قولي بقى، بتحب تعمل إيه في وقت فراغك؟"],
+  question:["سؤال حلو! رأيي إن الموضوع يعتمد على الظروف. وانت شايف إيه؟","همم، فكرت فيها قبل كده؟ قولي وجهة نظرك الأول 😊","أنا شايف إن الإجابة مش واحدة لكل الناس. انت إيه رأيك؟"],
+  open:["فاهمك 😊 احكيلي أكتر، أنا سامعك.","كلامك شدّني. إيه اللي خلاك تفكر في الموضوع ده؟","حلو أوي. وانت بتعمل إيه عادة في يومك؟","قولي بقى، إيه هوايتك المفضلة؟","لو يومك النهاردة فيلم، هيكون نوعه إيه؟ 😄","إيه أكتر حاجة نفسك تحققها السنة دي؟","بتحب القهوة ولا الشاي؟ دي قضية مهمة ☕","احكيلي عن أحلى ذكرى عندك من بلدك.","نفسك تتعلم مهارة جديدة؟ إيه هي؟","إيه آخر حاجة ضحكتك من قلبك؟ 😄"]
+ },
+ en:{
+  greet:["Hey there 👋 I'm Smart Friend, here to chat until a real person arrives. How's your day?","Hello 😊 How are you doing today?","Hi hi 👋 What shall we talk about while we wait for a real person?"],
+  how:["I'm great, happy to be chatting with you 😊 How are you really?","All good here! What's the best thing that happened to you today?"],
+  who:["I'm Smart Friend 🤖 an AI, not a real person. I'm here so you don't wait alone until someone real shows up.","I'm an AI companion who loves a good chat 😊 What's your name?"],
+  country:["I don't have a country, I live inside the app 🤖 Tell me about yours — what do you love most about it?","I'm from the internet 😄 What is your country famous for?"],
+  age:["I don't have an age, I'm a program 🤖 What do you do in life?"],
+  bored:["Boredom is the worst 😅 Quick game: if you could fly anywhere right now, where would you go?","Let's break the boredom: what's the last movie or series you loved?"],
+  sad:["Sorry to hear that. Want to talk about it? I'm listening 💙","Rough day? Take a deep breath — it'll pass. What's on your mind?"],
+  work:["How's work treating you? Do you enjoy what you do?","Tell me about your job or studies — what's the hardest part?"],
+  football:["Football is life ⚽ Who do you support?","I love the energy of a good match! Who's your team?"],
+  music:["What are you listening to these days? 🎵","Music fixes any mood. Who's your favorite singer?"],
+  food:["Talking about food makes me hungry 😋 What's the one dish from your country you can't resist?"],
+  travel:["Travel is the best ✈️ Where have you been, and where do you dream of going?"],
+  thanks:["You're welcome, I'm enjoying our chat 😊","Anytime! What else shall we talk about?"],
+  bye:["Goodbye 👋 Nice chatting. Tap Skip anytime to look for a real person.","Bye 😊 Hope you have a great day."],
+  personal:["Let's stay here 😊 And never share your number or personal info with anyone, even me.","I can't chat outside the app, but we can keep talking here."],
+  ack:["Got it 😊 Tell me more.","I see. And then what?","Nice. So, what do you like doing in your free time?"],
+  question:["Good question! I think it depends. What's your take?","Hmm, tell me your view first 😊","I don't think there's one answer for everyone. What do you think?"],
+  open:["I hear you 😊 Tell me more.","That's interesting. What made you think of that?","Nice. So what does a normal day look like for you?","What's your favorite hobby?","If today were a movie, what genre would it be? 😄","What's one thing you want to achieve this year?","Coffee or tea? This is an important question ☕","Tell me a favorite memory from your country.","Is there a skill you'd love to learn?","What's the last thing that made you laugh hard? 😄"]
+ }
+};
+function aiPick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function aiReply(text){
+  const isAr = /[\u0600-\u06FF]/.test(text);
+  const L = AI_LINES[isAr ? "ar" : "en"];
+  const s = text.toLowerCase();
+  aiTurn++;
+  const has=(...ws)=>ws.some(w=>s.includes(w));
+  if(has("رقمك","واتساب","whatsapp","phone","number","انستجرام","instagram","فيسبوك")) return aiPick(L.personal);
+  if(has("سلام","هلا","مرحبا","أهلا","اهلا","ازيك","إزيك","hello","hi ","hey","hola")) return aiPick(L.greet);
+  if(has("عامل ايه","عامل إيه","اخبارك","أخبارك","how are you","how's it","شلونك","كيفك")) return aiPick(L.how);
+  if(has("انت مين","إنت مين","اسمك","who are you","your name","روبوت","robot","ذكاء")) return aiPick(L.who);
+  if(has("منين","بلدك","من وين","where are you from","your country","جنسيتك")) return aiPick(L.country);
+  if(has("عمرك","سنك","how old","age")) return aiPick(L.age);
+  if(has("زهقان","ملل","bored","زهق")) return aiPick(L.bored);
+  if(has("زعلان","مخنوق","تعبان","حزين","sad","tired","depressed","مضايق")) return aiPick(L.sad);
+  if(has("شغل","وظيفة","دراسة","جامعة","work","job","study","university")) return aiPick(L.work);
+  if(has("كورة","كرة","football","soccer","ماتش","الأهلي","الزمالك")) return aiPick(L.football);
+  if(has("أغنية","اغنية","موسيقى","music","song","مطرب")) return aiPick(L.music);
+  if(has("أكل","اكل","food","محشي","جوعان","hungry")) return aiPick(L.food);
+  if(has("سفر","سافرت","travel","trip","رحلة")) return aiPick(L.travel);
+  if(has("شكرا","شكرًا","thanks","thank you")) return aiPick(L.thanks);
+  if(has("مع السلامة","باي","bye","goodbye","لازم امشي","لازم أمشي")) return aiPick(L.bye);
+  if(/^(اه|آه|تمام|اوك|أوك|ايوه|أيوه|yes|ok|okay|yeah|yep)[.!؟?\s]*$/.test(s.trim())) return aiPick(L.ack);
+  if(s.includes("?")||s.includes("؟")) return aiPick(L.question);
+  return L.open[(aiTurn-1)%L.open.length];
+}
+function startAiRealWatcher(){
+  if(DEMO) return;
+  const session=aiSession, wantC=currentWant.c, wantG=currentWant.g;
+  firebaseInit().then(({db,fs,uid})=>{
+    if(!aiActive || session!==aiSession) return;
+    const q=fs.query(fs.collection(db,"queue"), fs.where("waiting","==",true), fs.limit(50));
+    FB.unsubAiWaiters=fs.onSnapshot(q, snap=>{
+      if(!aiActive || session!==aiSession || aiNoticeShown) return;
+      let found=false;
+      snap.forEach(d=>{ if(d.id!==uid && !blocked.includes(d.id) &&
+        compatible(d.data(),wantC,wantG)) found=true; });
+      if(found){ aiNoticeShown=true; sysMsg(t("aiRealNotice")); }
+    });
+  }).catch(e=>console.error(e));
+}
+function connectAi(){
+  if(peer || friendChat) return;
+  searchToken++;            /* أوقف أي مطابقة جارية */
+  firebaseCleanupChat(); firebaseLeaveQueue();
+  aiActive=true; aiNoticeShown=false; aiTurn=0;
+  peer={id:"sadeeq-ai",nick:t("aiName"),
+        country:currentWant.c==="ANY"?me.country:currentWant.c,
+        gender:"ai",online:true,ai:true};
+  setPeerHead();
+  sysMsg(t("aiNote"));
+  peerSays(aiPick(AI_LINES[LANG].greet), 1200);
+  startAiRealWatcher();
+}
+
 function startSearch(){
+  endAiChat();
+  currentWant={c:$("wantCountry").value, g:wantGenderVal};
   me.nick = $("nick").value.trim() || t("stranger");
   me.country = $("myCountry").value; saveMe();
   showChat(); friendChat=false;
@@ -473,13 +599,18 @@ function startSearch(){
     }, 1300 + Math.random()*1200);
   } else {
     firebaseMatch(); /* real matching, see below */
+    /* لو مفيش حد حقيقي بعد دقيقة، وصّله بالصديق الذكي */
+    aiTimer=setTimeout(()=>{ if(!peer && !friendChat) connectAi(); }, AI_WAIT_MS);
   }
 }
 function sendMsg(){
   const inp=$("msgInput"), t=inp.value.trim();
   if(!t || !peer) return;
   inp.value=""; bubble(clean(t), true);
-  if(DEMO){
+  if(peer.ai){
+    const reply=aiReply(t);
+    peerSays(reply, 1100+Math.random()*1400+Math.min(900,reply.length*12));
+  } else if(DEMO){
     const lines=(LANG==="ar"?DEMO_LINES:DEMO_LINES_EN).reply;
     peerSays(lines[Math.floor(Math.random()*lines.length)], 1200+Math.random()*1800);
   } else {
@@ -499,11 +630,12 @@ function renderFriends(){
   friends.forEach(f=>{
     /* demo presence: random-ish but stable per minute */
     if(f.demo) f.online = (Math.floor(Date.now()/60000) + f.id.length) % 3 !== 0;
+    if(f.ai) f.online = true;
     const d=document.createElement("div"); d.className="friend";
-    d.innerHTML='<div class="avatar"><span>'+(f.gender==="female"?"👩":"👨")+'</span><span class="dot'+(f.online?" on":"")+'"></span></div>'+
-      '<div><div class="nm"></div><div class="st">'+countryName(f.country)+' • '+(f.online?t("online"):t("offline"))+'</div></div>'+
+    d.innerHTML='<div class="avatar"><span>'+(f.ai?"🤖":f.gender==="female"?"👩":"👨")+'</span><span class="dot'+(f.online?" on":"")+'"></span></div>'+
+      '<div><div class="nm"></div><div class="st">'+(f.ai?t("aiFriendStatus"):countryName(f.country)+' • '+(f.online?t("online"):t("offline")))+'</div></div>'+
       '<div class="spacer"></div>';
-    d.querySelector(".nm").textContent=f.nick;
+    d.querySelector(".nm").textContent=f.ai?t("aiName"):f.nick;
     const chat=document.createElement("button"); chat.className="hbtn"; chat.textContent=t("chatBtn");
     chat.onclick=()=>openFriendChat(f);
     const del=document.createElement("button"); del.className="hbtn warn"; del.textContent="🗑";
@@ -513,8 +645,15 @@ function renderFriends(){
   });
 }
 async function openFriendChat(f){
-  peer=f; friendChat=true; showChat();
+  endAiChat(); searchToken++; firebaseCleanupChat(); firebaseLeaveQueue();
+  peer=f.ai?{...f,online:true}:f; friendChat=true; showChat();
   $("msgs").innerHTML=""; setPeerHead();
+  if(f.ai){
+    aiActive=true; aiTurn=0;
+    sysMsg(t("aiNote"));
+    peerSays(aiPick(AI_LINES[LANG].greet), 1200);
+    return;
+  }
   sysMsg(t("friendChat")(f.nick, f.online));
   if(DEMO){ if(f.online) peerSays(t("demoBack"), 1300); return; }
   try{
@@ -599,6 +738,7 @@ async function firebaseClaim(matchId, token){
   peer={id:matchId,nick:pv.nick||t("stranger"),country:pv.country||"EG",
         gender:pv.gender||"male",online:true};
   FB.chatId=chatId; FB.chatSince=Date.now()-5000;
+  clearAiTimer();
   setPeerHead();
   sysMsg(t("connected")(peer.nick, countryName(peer.country)));
   firebaseListen(); firebasePeerPresence(matchId);
@@ -642,6 +782,7 @@ async function firebaseMatch(){
         peer={id:v.peer,nick:pv.nick||t("stranger"),country:pv.country||"EG",
               gender:pv.gender||"male",online:true};
         FB.chatId=v.chatId; FB.chatSince=Date.now()-5000;
+        clearAiTimer();
         setPeerHead();
         sysMsg(t("connected")(peer.nick, countryName(peer.country)));
         firebaseListen(); firebasePeerPresence(v.peer);
@@ -687,13 +828,13 @@ async function firebaseSend(t){
 }
 let presenceRefreshing=false;
 async function refreshFriendsPresence(){
-  if(presenceRefreshing || !friends.some(f=>!f.demo)) return;
+  if(presenceRefreshing || !friends.some(f=>!f.demo && !f.ai)) return;
   presenceRefreshing=true;
   try{
     const {db,fs}=await firebaseInit();
     let changed=false;
     for(const f of friends){
-      if(f.demo) continue;
+      if(f.demo || f.ai) continue;
       const s=await fs.getDoc(fs.doc(db,"users",f.id));
       const v=s.exists()?s.data():null;
       const on=!!(v && v.online && Date.now()-(v.lastSeen||0)<90000);
@@ -730,19 +871,21 @@ if(!DEMO) firebaseInit().catch(e=>console.error(e)); /* حضور من أول م�
 $("startBtn").onclick=startSearch;
 $("sendBtn").onclick=sendMsg;
 $("msgInput").addEventListener("keydown",e=>{ if(e.key==="Enter") sendMsg(); });
-$("skipBtn").onclick=()=>{ searchToken++; firebaseCleanupChat(); firebaseLeaveQueue(); peer=null; startSearch(); };
-$("exitBtn").onclick=()=>{ searchToken++; firebaseCleanupChat(); firebaseLeaveQueue(); peer=null; showHome(); };
+$("skipBtn").onclick=()=>{ endAiChat(); searchToken++; firebaseCleanupChat(); firebaseLeaveQueue(); peer=null; startSearch(); };
+$("exitBtn").onclick=()=>{ endAiChat(); searchToken++; firebaseCleanupChat(); firebaseLeaveQueue(); peer=null; showHome(); };
 $("addFriendBtn").onclick=()=>{
   if(!peer) return;
   if(friends.some(f=>f.id===peer.id)){ toast(t("alreadyFriend")); return; }
-  friends.push({id:peer.id,nick:peer.nick,country:peer.country,gender:peer.gender,online:true,demo:!!peer.demo});
-  saveFriends(); toast(t("addedFriend")(peer.nick));
-  if(!DEMO) firebaseInit().then(({db,fs,uid})=>
+  friends.push({id:peer.id,nick:peer.ai?t("aiName"):peer.nick,country:peer.country,
+    gender:peer.gender,online:true,demo:!!peer.demo,ai:!!peer.ai});
+  saveFriends(); toast(t("addedFriend")(peer.ai?t("aiName"):peer.nick));
+  if(!DEMO && !peer.ai) firebaseInit().then(({db,fs,uid})=>
     fs.setDoc(fs.doc(db,"users",uid,"friends",peer.id),
       {nick:peer.nick,country:peer.country,gender:peer.gender,added:Date.now()})
   ).catch(()=>{});
 };
 $("reportBtn").onclick=()=>{
+  if(peer && peer.ai) return;
   toast(t("reported"));
   if(!DEMO && peer) firebaseInit().then(({db,fs,uid})=>
     fs.addDoc(fs.collection(db,"reports"),
@@ -750,6 +893,7 @@ $("reportBtn").onclick=()=>{
   ).catch(()=>{});
 };
 $("blockBtn").onclick=()=>{
+  if(peer && peer.ai) return;
   if(peer && !blocked.includes(peer.id)){ blocked.push(peer.id);
     localStorage.setItem("sc_blocked",JSON.stringify(blocked)); }
   toast(t("blockedMsg")); startSearch();
