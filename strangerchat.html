@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>صديق | دردشة مع غريب</title>
+<title>صديق | دردشة مع صديق</title>
 <meta name="description" content="دردشة عشوائية مع ناس من أي دولة، من غير تسجيل. ضيف اللي يعجبك كلامه في الأصدقاء وكلمه تاني أي وقت.">
 <style>
 :root{
@@ -94,7 +94,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;line-height:1.9;paddi
     <div class="logo">💬</div>
     <div>
       <h1>صديق</h1>
-      <div class="sub" id="appSub">دردشة مع غريب من أي دولة</div>
+      <div class="sub" id="appSub">دردشة مع صديق من أي دولة</div>
     </div>
     <div class="spacer"></div>
     <button class="iconbtn" id="langBtn" title="Language / اللغة">🌐 EN</button>
@@ -145,7 +145,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;line-height:1.9;paddi
   <div class="chathead">
     <div class="avatar"><span id="peerEmoji">🕵️</span><span class="dot on" id="peerDot"></span></div>
     <div>
-      <div class="nm" id="peerName">غريب</div>
+      <div class="nm" id="peerName">صديق</div>
       <div class="st" id="peerStatus">متصل دلوقتي</div>
     </div>
     <div class="spacer"></div>
@@ -195,7 +195,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;line-height:1.9;paddi
    صديق — Sadeeq (StrangerChat)
    Firebase config: الصق إعدادات مشروع Firebase هنا عشان الدردشة
    الحقيقية تشتغل. طول ما القيم فاضية، التطبيق بيشتغل في
-   «الوضع التجريبي» (غريب وهمي بيرد عليك) لتجربة الواجهة.
+   «الوضع التجريبي» (صديق وهمي بيرد عليك) لتجربة الواجهة.
    خطوات إنشاء المشروع في README.md
    ============================================================ */
 const FIREBASE_CONFIG = {
@@ -212,25 +212,25 @@ const DEMO = !FIREBASE_CONFIG.apiKey;
 let LANG = localStorage.getItem("sc_lang") ||
   ((navigator.language||"ar").toLowerCase().startsWith("ar") ? "ar" : "en");
 const STR = {
- ar:{title:"صديق | دردشة مع غريب",appName:"صديق",
+ ar:{title:"صديق | دردشة مع صديق",appName:"صديق",
   meta:"دردشة عشوائية مع ناس من أي دولة، من غير تسجيل. ضيف اللي يعجبك كلامه في الأصدقاء وكلمه تاني أي وقت.",
-  sub:"دردشة مع غريب من أي دولة",lblNick:"اسمك المستعار",nickPh:"مثال: أبو أحمد",
+  sub:"دردشة مع صديق من أي دولة",lblNick:"اسمك المستعار",nickPh:"مثال: أبو أحمد",
   lblMyCountry:"انت من دولة",lblMyGender:"انت",male:"👨 ذكر",female:"👩 أنثى",
   lblWantCountry:"عاوز تكلم من دولة",lblWantGender:"تكلم",anyGender:"الكل",
   start:"ابدأ الدردشة 💬",anyCountry:"🌍 أي دولة",
-  demoNote:"🧪 وضع تجريبي: الغريب اللي هيرد عليك وهمي لحد ما السيرفر يتوصل",
+  demoNote:"🧪 وضع تجريبي: الصديق اللي هيرد عليك وهمي لحد ما السيرفر يتوصل",
   dlTitle:"حمّل تطبيق صديق للأندرويد",
   dlSub:"نفس الدردشة والأصدقاء والثيمات، من موبايلك على طول",dlBtn:"⬇️ تحميل التطبيق",
-  foot:"الدردشة للبالغين +18 فقط. متشاركش بياناتك الشخصية مع أي غريب.<br>تقدر تبلّغ أو تحظر أي حد من جوه المحادثة.",
-  tabHome:"دردشة",tabFriends:"الأصدقاء",stranger:"غريب",online:"متصل دلوقتي 🟢",offline:"غير متصل",
+  foot:"الدردشة للبالغين +18 فقط. متشاركش بياناتك مع أي حد.<br>تقدر تبلّغ أو تحظر أي حد من جوه المحادثة.",
+  tabHome:"دردشة",tabFriends:"الأصدقاء",stranger:"صديق",online:"متصل دلوقتي 🟢",offline:"غير متصل",
   skip:"تخطي ⏭",msgPh:"اكتب رسالتك...",typing:"بيكتب...",
-  connecting:"بنوصلّك بغريب...",wait:"استنى لحظة",
-  searching:c=>"🔎 بندوّر على غريب من "+c+"...",
+  connecting:"بنوصلّك بصديق...",wait:"استنى لحظة",
+  searching:c=>"🔎 بندوّر على صديق من "+c+"...",
   connected:(n,c)=>"اتصلت بـ "+n+" من "+c+" 🎉",
   connectedDemo:(n,c)=>"اتصلت بـ "+n+" من "+c+" 🎉 (وضع تجريبي)",
   friendChat:(n,on)=>"محادثة مع صديقك "+n+(on?" 🟢":" (غير متصل، هيشوف رسالتك لما يدخل)"),
   connErr:"حصلت مشكلة في الاتصال، جرب تاني",
-  noFriends:'⭐ لسه معندكش أصدقاء<br>لما يعجبك كلام غريب، دوس ⭐ جوه المحادثة<br>وهتلاقيه هنا وتقدر تكلمه تاني أي وقت',
+  noFriends:'⭐ لسه معندكش أصدقاء<br>لما يعجبك كلام صديق، دوس ⭐ جوه المحادثة<br>وهتلاقيه هنا وتقدر تكلمه تاني أي وقت',
   chatBtn:"💬 كلمه",removedFriend:"اتشال من الأصدقاء",
   alreadyFriend:"هو أصلًا في أصدقائك ⭐",addedFriend:n=>"اتضاف "+n+" في الأصدقاء ⭐",
   reported:"تم الإبلاغ، شكرًا 🚩 هنشوف المحادثة",blockedMsg:"اتحظر 🚫 مش هيقابلك تاني",
@@ -246,25 +246,25 @@ const STR = {
   aiNote:"🤖 ده «صديق ذكي»، ذكاء اصطناعي بيكلمك لحد ما ييجي حد حقيقي. دوس تخطي أي وقت عشان تدور على حد حقيقي.",
   aiRealNotice:"👀 في حد حقيقي دخل! دوس تخطي ⏭ عشان تكلمه",
   aiFriendStatus:"صديق ذكي • ذكاء اصطناعي 🤖"},
- en:{title:"Sadeeq | Chat with a Stranger",appName:"Sadeeq",
+ en:{title:"Sadeeq | Chat with a Friend",appName:"Sadeeq",
   meta:"Random chat with people from any country, no sign-up. Add people you like to your friends and chat again anytime.",
-  sub:"Chat with a stranger from any country",lblNick:"Your nickname",nickPh:"e.g. Alex",
+  sub:"Chat with a friend from any country",lblNick:"Your nickname",nickPh:"e.g. Alex",
   lblMyCountry:"You are from",lblMyGender:"You are",male:"👨 Male",female:"👩 Female",
   lblWantCountry:"Chat with someone from",lblWantGender:"Chat with",anyGender:"Everyone",
   start:"Start chatting 💬",anyCountry:"🌍 Any country",
-  demoNote:"🧪 Demo mode: the stranger replying is simulated until the server is connected",
+  demoNote:"🧪 Demo mode: the friend replying is simulated until the server is connected",
   dlTitle:"Get the Sadeeq Android app",
   dlSub:"Same chat, friends and themes, right from your phone",dlBtn:"⬇️ Download the app",
-  foot:"Adults 18+ only. Never share your personal info with a stranger.<br>You can report or block anyone inside the chat.",
-  tabHome:"Chat",tabFriends:"Friends",stranger:"Stranger",online:"Online now 🟢",offline:"Offline",
+  foot:"Adults 18+ only. Never share your personal info with anyone.<br>You can report or block anyone inside the chat.",
+  tabHome:"Chat",tabFriends:"Friends",stranger:"Friend",online:"Online now 🟢",offline:"Offline",
   skip:"Skip ⏭",msgPh:"Type your message...",typing:"typing...",
-  connecting:"Connecting you to a stranger...",wait:"One moment",
-  searching:c=>"🔎 Looking for a stranger from "+c+"...",
+  connecting:"Connecting you to a friend...",wait:"One moment",
+  searching:c=>"🔎 Looking for a friend from "+c+"...",
   connected:(n,c)=>"Connected with "+n+" from "+c+" 🎉",
   connectedDemo:(n,c)=>"Connected with "+n+" from "+c+" 🎉 (demo mode)",
   friendChat:(n,on)=>"Chat with your friend "+n+(on?" 🟢":" (offline, they'll see your message when they come back)"),
   connErr:"Connection problem, please try again",
-  noFriends:"⭐ No friends yet<br>When you enjoy talking to a stranger, tap ⭐ inside the chat<br>and you'll find them here to chat again anytime",
+  noFriends:"⭐ No friends yet<br>When you enjoy talking to a friend, tap ⭐ inside the chat<br>and you'll find them here to chat again anytime",
   chatBtn:"💬 Chat",removedFriend:"Removed from friends",
   alreadyFriend:"Already in your friends ⭐",addedFriend:n=>n+" added to friends ⭐",
   reported:"Reported, thank you 🚩 We'll review the chat",blockedMsg:"Blocked 🚫 You won't meet them again",
@@ -472,7 +472,7 @@ function peerSays(text, delay){
   chatTimer=setTimeout(()=>{ tp.remove(); bubble(clean(text),false); }, delay);
 }
 /* ---------- AI fallback companion (after 10s with no real match) ---------- */
-const AI_WAIT_MS = 10000;
+const AI_WAIT_MS = 5000;
 let aiTimer=null, aiActive=false, aiNoticeShown=false, aiTurn=0, aiSession=0;
 let currentWant={c:"ANY",g:"any"};
 function clearAiTimer(){ if(aiTimer){ clearTimeout(aiTimer); aiTimer=null; } }
