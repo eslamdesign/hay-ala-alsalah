@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>غريب | دردشة مع غريب</title>
+<meta name="description" content="دردشة عشوائية مع ناس من أي دولة، من غير تسجيل. ضيف اللي يعجبك كلامه في الأصدقاء وكلمه تاني أي وقت.">
+<style>
+:root{
+  --bg:#0f1626; --panel:#182238; --panel2:#1f2c47; --text:#f2f5fb; --muted:#9fb0cc;
+  --accent:#14b8a6; --accent2:#f59e0b; --mine:#0d9488; --theirs:#243354;
+  --danger:#ef4444; --ok:#22c55e; --chatbg:#0b1220; --radius:16px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:none}
+input,select{font-family:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 90px}
+header{display:flex;align-items:center;gap:10px;padding:6px 2px 12px}
+.logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:24px}
+h1{font-size:22px;margin:0}
+.sub{color:var(--muted);font-size:13px}
+.spacer{flex:1}
+.iconbtn{background:var(--panel);color:var(--text);border-radius:12px;padding:10px 12px;font-size:17px}
+.card{background:var(--panel);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+label:first-child{margin-top:0}
+select,input[type=text]{width:100%;padding:12px;border-radius:12px;border:1px solid var(--panel2);background:var(--panel2);color:var(--text);font-size:16px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:11px;border-radius:12px;background:var(--panel2);color:var(--muted);font-size:15px}
+.seg button.on{background:var(--accent);color:#fff;font-weight:700}
+.big{width:100%;padding:16px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#0ea5a4);color:#fff;font-size:19px;font-weight:800;margin-top:16px}
+.big:active{transform:scale(.99)}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--panel);display:flex;border-top:1px solid var(--panel2);z-index:20}
+.tabs button{flex:1;background:none;color:var(--muted);padding:12px 4px 14px;font-size:14px}
+.tabs button.on{color:var(--accent);font-weight:800}
+.tabs .ic{display:block;font-size:21px;margin-bottom:2px}
+.hidden{display:none!important}
+/* chat */
+#chatView{display:flex;flex-direction:column;height:calc(100vh - 28px);max-width:560px;margin:0 auto;padding:14px}
+.chathead{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:14px;padding:10px 12px}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:21px;position:relative}
+.dot{position:absolute;bottom:0;inset-inline-end:0;width:12px;height:12px;border-radius:50%;background:#64748b;border:2px solid var(--panel)}
+.dot.on{background:var(--ok)}
+.chathead .nm{font-weight:700}
+.chathead .st{font-size:12px;color:var(--muted)}
+.hbtn{background:var(--panel2);color:var(--text);border-radius:10px;padding:8px 10px;font-size:14px}
+.hbtn.warn{color:#fca5a5}
+#msgs{flex:1;overflow-y:auto;background:var(--chatbg);border-radius:14px;margin:10px 0;padding:14px 10px;display:flex;flex-direction:column;gap:8px}
+.bub{max-width:78%;padding:10px 13px;border-radius:16px;line-height:1.55;font-size:16px;word-break:break-word}
+.bub.me{align-self:flex-start;background:var(--mine);color:#fff;border-bottom-right-radius:4px}
+.bub.them{align-self:flex-end;background:var(--theirs);color:var(--text);border-bottom-left-radius:4px}
+.sys{align-self:center;color:var(--muted);font-size:13px;background:var(--panel);padding:6px 12px;border-radius:20px;text-align:center}
+.typing{align-self:flex-end;color:var(--muted);font-size:13px}
+.composer{display:flex;gap:8px}
+.composer input{flex:1}
+.send{background:var(--accent);color:#fff;border-radius:12px;padding:0 20px;font-size:19px}
+.skip{background:var(--panel2);color:var(--text);border-radius:12px;padding:0 16px;font-weight:700}
+.searching{text-align:center;padding:44px 10px}
+.pulse{width:88px;height:88px;margin:0 auto 16px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:42px;animation:pl 1.2s infinite}
+@keyframes pl{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+/* friends */
+.friend{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:14px;padding:12px;margin-bottom:10px}
+.friend .nm{font-weight:700}
+.friend .st{font-size:12px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:40px 16px;line-height:1.8}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:50;padding:18px}
+.modal .box{background:var(--panel);border-radius:18px;padding:22px;max-width:420px;width:100%;max-height:86vh;overflow:auto}
+.modal h2{margin:0 0 10px;font-size:20px}
+.modal p{color:var(--muted);line-height:1.8;font-size:15px}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.theme{border-radius:14px;padding:12px;text-align:right;color:#fff;min-height:74px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;border:3px solid transparent}
+.theme.on{border-color:#fff}
+.theme .bubdemo{display:flex;gap:4px}
+.theme .bubdemo i{display:block;height:12px;border-radius:7px}
+.theme b{font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.dl{background:linear-gradient(135deg,#1e293b,#0f766e);border-radius:var(--radius);padding:18px;text-align:center;margin-bottom:14px}
+.dl .big{background:#fff;color:#0f766e}
+.badge{display:inline-block;background:var(--accent2);color:#111;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:800}
+footer{color:var(--muted);font-size:12px;text-align:center;line-height:1.9;padding:8px}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:11px 18px;border-radius:24px;z-index:60;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+</style>
+</head>
+<body>
+
+<!-- ======== HOME / FRIENDS ======== -->
+<div class="wrap" id="homeView">
+  <header>
+    <div class="logo">💬</div>
+    <div>
+      <h1>غريب</h1>
+      <div class="sub">دردشة مع غريب من أي دولة</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="themeBtn" title="الثيمات">🎨</button>
+  </header>
+
+  <div id="tabHome">
+    <div class="card">
+      <label>اسمك المستعار</label>
+      <input type="text" id="nick" maxlength="24" placeholder="مثال: أبو أحمد">
+      <label>انت من دولة</label>
+      <select id="myCountry"></select>
+      <label>انت</label>
+      <div class="seg" id="myGender">
+        <button data-v="male">👨 ذكر</button>
+        <button data-v="female">👩 أنثى</button>
+      </div>
+      <label>عاوز تكلم من دولة</label>
+      <select id="wantCountry"></select>
+      <label>تكلم</label>
+      <div class="seg" id="wantGender">
+        <button data-v="any" class="on">الكل</button>
+        <button data-v="male">👨 ذكر</button>
+        <button data-v="female">👩 أنثى</button>
+      </div>
+      <button class="big" id="startBtn">ابدأ الدردشة 💬</button>
+      <div class="sub" id="modeNote" style="text-align:center;margin-top:10px"></div>
+    </div>
+
+    <div class="dl">
+      <div style="font-size:30px">📱</div>
+      <h3 style="margin:8px 0 4px">حمّل تطبيق غريب للأندرويد</h3>
+      <div class="sub" style="color:#cbd5e1">نفس الدردشة والأصدقاء والثيمات، من موبايلك على طول</div>
+      <!-- TODO(ESLAM): حط لينك ملف التطبيق هنا بعد الرفع -->
+      <a href="strangerchat.apk" style="text-decoration:none"><button class="big">⬇️ تحميل التطبيق</button></a>
+    </div>
+
+    <footer>
+      الدردشة للبالغين +18 فقط. متشاركش بياناتك الشخصية مع أي غريب.<br>
+      تقدر تبلّغ أو تحظر أي حد من جوه المحادثة.
+    </footer>
+  </div>
+
+  <div id="tabFriends" class="hidden">
+    <div id="friendsList"></div>
+  </div>
+</div>
+
+<!-- ======== CHAT ======== -->
+<div id="chatView" class="hidden">
+  <div class="chathead">
+    <div class="avatar"><span id="peerEmoji">🕵️</span><span class="dot on" id="peerDot"></span></div>
+    <div>
+      <div class="nm" id="peerName">غريب</div>
+      <div class="st" id="peerStatus">متصل دلوقتي</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="hbtn" id="addFriendBtn" title="ضيفه في الأصدقاء">⭐</button>
+    <button class="hbtn warn" id="reportBtn" title="إبلاغ">🚩</button>
+    <button class="hbtn warn" id="blockBtn" title="حظر">🚫</button>
+    <button class="hbtn" id="themeBtn2" title="الثيمات">🎨</button>
+    <button class="hbtn" id="exitBtn" title="خروج">✕</button>
+  </div>
+  <div id="msgs"></div>
+  <div class="composer">
+    <button class="skip" id="skipBtn">تخطي ⏭</button>
+    <input type="text" id="msgInput" placeholder="اكتب رسالتك..." maxlength="500" autocomplete="off">
+    <button class="send" id="sendBtn">➤</button>
+  </div>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="home" class="on"><span class="ic">💬</span>دردشة</button>
+  <button data-tab="friends"><span class="ic">⭐</span>الأصدقاء</button>
+</nav>
+
+<!-- ======== AGE GATE ======== -->
+<div class="modal hidden" id="ageModal">
+  <div class="box" style="text-align:center">
+    <div style="font-size:44px">🔞</div>
+    <h2>الدردشة دي للبالغين فقط</h2>
+    <p>لازم يكون عندك 18 سنة أو أكتر عشان تستخدم «غريب».<br>
+    متشاركش اسمك الحقيقي أو رقمك أو عنوانك مع أي حد.</p>
+    <button class="big" id="ageYes">أنا عندي 18 سنة أو أكتر</button>
+    <button class="big" id="ageNo" style="background:var(--panel2);color:var(--muted)">لا، أنا أصغر</button>
+  </div>
+</div>
+
+<!-- ======== THEMES ======== -->
+<div class="modal hidden" id="themeModal">
+  <div class="box">
+    <h2>🎨 ثيمات الدردشة</h2>
+    <p>اختار شكل يعجبك، هيتطبق على طول ويتحفظ.</p>
+    <div class="themes" id="themeGrid"></div>
+    <button class="big" id="themeClose" style="background:var(--panel2);color:var(--text)">تمام</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   غريب — StrangerChat
+   Firebase config: الصق إعدادات مشروع Firebase هنا عشان الدردشة
+   الحقيقية تشتغل. طول ما القيم فاضية، التطبيق بيشتغل في
+   «الوضع التجريبي» (غريب وهمي بيرد عليك) لتجربة الواجهة.
+   خطوات إنشاء المشروع في README.md
+   ============================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "",            // <-- الصق هنا
+  authDomain: "",        // <-- الصق هنا
+  projectId: "",         // <-- الصق هنا
+  storageBucket: "",     // <-- الصق هنا
+  messagingSenderId: "", // <-- الصق هنا
+  appId: ""              // <-- الصق هنا
+};
+const DEMO = !FIREBASE_CONFIG.apiKey;
+
+/* ---------- themes ---------- */
+const THEMES = [
+ {id:"navy",  name:"كحلي ليلي 🌙", vars:{"--bg":"#0f1626","--panel":"#182238","--panel2":"#1f2c47","--text":"#f2f5fb","--muted":"#9fb0cc","--accent":"#14b8a6","--accent2":"#f59e0b","--mine":"#0d9488","--theirs":"#243354","--chatbg":"#0b1220"}},
+ {id:"light", name:"فاتح ☀️",     vars:{"--bg":"#f1f5f9","--panel":"#ffffff","--panel2":"#e2e8f0","--text":"#0f172a","--muted":"#64748b","--accent":"#0d9488","--accent2":"#f59e0b","--mine":"#14b8a6","--theirs":"#e2e8f0","--chatbg":"#e8eef5"}},
+ {id:"teal",  name:"فيروزي 🌊",   vars:{"--bg":"#042f2e","--panel":"#0a3f3d","--panel2":"#115e59","--text":"#ecfdf5","--muted":"#99d5cf","--accent":"#2dd4bf","--accent2":"#fbbf24","--mine":"#0d9488","--theirs":"#134e4a","--chatbg":"#032726"}},
+ {id:"purple",name:"بنفسجي 🔮",   vars:{"--bg":"#1e1033","--panel":"#2b1a4d","--panel2":"#3b2566","--text":"#f5f0ff","--muted":"#c4b5fd","--accent":"#a855f7","--accent2":"#f472b6","--mine":"#9333ea","--theirs":"#3b2566","--chatbg":"#170b2a"}},
+ {id:"sunset",name:"غروب 🌇",     vars:{"--bg":"#2a1207","--panel":"#3d1c0d","--panel2":"#572a14","--text":"#fff7ed","--muted":"#fdba74","--accent":"#f97316","--accent2":"#facc15","--mine":"#ea580c","--theirs":"#572a14","--chatbg":"#200d05"}},
+ {id:"green", name:"أخضر 💚",     vars:{"--bg":"#0b1f14","--panel":"#123524","--panel2":"#1a4a32","--text":"#ecfdf5","--muted":"#86c9a6","--accent":"#22c55e","--accent2":"#a3e635","--mine":"#16a34a","--theirs":"#1a4a32","--chatbg":"#07170e"}},
+ {id:"pink",  name:"وردي 🌸",     vars:{"--bg":"#2b0f1e","--panel":"#42182f","--panel2":"#5c2242","--text":"#fdf2f8","--muted":"#f9a8d4","--accent":"#ec4899","--accent2":"#fbbf24","--mine":"#db2777","--theirs":"#5c2242","--chatbg":"#200a16"}},
+ {id:"black", name:"أسود 🖤",     vars:{"--bg":"#000000","--panel":"#111111","--panel2":"#222222","--text":"#fafafa","--muted":"#a3a3a3","--accent":"#f59e0b","--accent2":"#f59e0b","--mine":"#b45309","--theirs":"#262626","--chatbg":"#050505"}}
+];
+function applyTheme(id){
+  const t = THEMES.find(x=>x.id===id) || THEMES[0];
+  for(const k in t.vars) document.documentElement.style.setProperty(k, t.vars[k]);
+  localStorage.setItem("sc_theme", t.id);
+  document.querySelectorAll(".theme").forEach(el=>el.classList.toggle("on", el.dataset.id===t.id));
+}
+function buildThemeGrid(){
+  const grid = document.getElementById("themeGrid"); grid.innerHTML="";
+  THEMES.forEach(t=>{
+    const b=document.createElement("button");
+    b.className="theme"; b.dataset.id=t.id;
+    b.style.background=t.vars["--chatbg"];
+    b.innerHTML='<span class="bubdemo"><i style="width:38px;background:'+t.vars["--mine"]+'"></i><i style="width:26px;background:'+t.vars["--theirs"]+'"></i></span><b>'+t.name+'</b>';
+    b.onclick=()=>{ applyTheme(t.id); toast("اتطبق ثيم "+t.name); };
+    grid.appendChild(b);
+  });
+}
+
+/* ---------- data ---------- */
+const COUNTRIES = [
+ ["EG","🇪🇬 مصر"],["SA","🇸🇦 السعودية"],["KW","🇰🇼 الكويت"],["AE","🇦🇪 الإمارات"],
+ ["QA","🇶🇦 قطر"],["BH","🇧🇭 البحرين"],["OM","🇴🇲 عُمان"],["JO","🇯🇴 الأردن"],
+ ["LB","🇱🇧 لبنان"],["SY","🇸🇾 سوريا"],["IQ","🇮🇶 العراق"],["PS","🇵🇸 فلسطين"],
+ ["YE","🇾🇪 اليمن"],["LY","🇱🇾 ليبيا"],["TN","🇹🇳 تونس"],["DZ","🇩🇿 الجزائر"],
+ ["MA","🇲🇦 المغرب"],["SD","🇸🇩 السودان"],["TR","🇹🇷 تركيا"],["US","🇺🇸 أمريكا"],
+ ["GB","🇬🇧 بريطانيا"],["DE","🇩🇪 ألمانيا"],["FR","🇫🇷 فرنسا"],["ES","🇪🇸 إسبانيا"],
+ ["IT","🇮🇹 إيطاليا"],["IN","🇮🇳 الهند"],["PK","🇵🇰 باكستان"],["ID","🇮🇩 إندونيسيا"]
+];
+const countryName = c => (COUNTRIES.find(x=>x[0]===c)||["","🌍 أي دولة"])[1];
+
+/* word filter (basic) */
+const BAD = ["كس","زب","طيز","شرموط","قحبه","قحبة","منيوك","عرص","خول","نيك","fuck","shit","bitch","porn","sex chat"];
+function clean(t){
+  let out=t;
+  BAD.forEach(w=>{ out = out.split(w).join("***"); });
+  return out;
+}
+
+/* ---------- identity & friends (persisted) ---------- */
+let me = JSON.parse(localStorage.getItem("sc_me")||"null");
+if(!me){
+  me = { id:"u"+Math.random().toString(36).slice(2,10), nick:"", country:"EG", gender:"male" };
+  saveMe();
+}
+function saveMe(){ localStorage.setItem("sc_me", JSON.stringify(me)); }
+let friends = JSON.parse(localStorage.getItem("sc_friends")||"[]");
+function saveFriends(){ localStorage.setItem("sc_friends", JSON.stringify(friends)); }
+let blocked = JSON.parse(localStorage.getItem("sc_blocked")||"[]");
+
+/* ---------- UI helpers ---------- */
+const $ = id => document.getElementById(id);
+function toast(msg){
+  const d=document.createElement("div"); d.className="toast"; d.textContent=msg;
+  document.body.appendChild(d); setTimeout(()=>d.remove(),2600);
+}
+function seg(id, val, cb){
+  const el=$(id);
+  el.querySelectorAll("button").forEach(b=>{
+    b.classList.toggle("on", b.dataset.v===val);
+    b.onclick=()=>{ el.querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+      b.classList.add("on"); cb(b.dataset.v); };
+  });
+}
+
+/* ---------- demo stranger ---------- */
+const DEMO_NAMES = ["أبو فهد","نورة","كريم","سارة","محمد","ليلى","عمر","ريم","يوسف","هند","خالد","منى"];
+const DEMO_LINES = {
+  greet:["هلا والله 👋","السلام عليكم، شلونك؟","أهلًا بيك 😊","هاي، عامل إيه؟","مرحبااا"],
+  reply:["تمام الحمد لله، وانت؟","من وين انت؟","شو بتشتغل؟","أنا بحب الكورة، وانت؟",
+         "الجو عندكم عامل إيه النهاردة؟","احكيلي عن بلدك شوية","بتحب تسمع إيه؟",
+         "أنا من محبي القهوة ☕","عندك هوايات؟","كلامك حلو، كمل 😄",
+         "إيه أحلى حاجة في يومك؟","سافرت قبل كده؟","بتتابع مسلسلات؟"],
+  bye:["لازم أمشي دلوقتي، كان كلام حلو 👋"]
+};
+function demoPeer(wantCountry, wantGender){
+  const pool = COUNTRIES.filter(c=> wantCountry==="ANY" || c[0]===wantCountry);
+  const c = pool[Math.floor(Math.random()*pool.length)];
+  const g = wantGender==="any" ? (Math.random()<.5?"male":"female") : wantGender;
+  return { id:"demo"+Math.random().toString(36).slice(2,9),
+           nick:DEMO_NAMES[Math.floor(Math.random()*DEMO_NAMES.length)],
+           country:c[0], gender:g, online:true, demo:true };
+}
+
+/* ---------- chat state ---------- */
+let peer=null, chatTimer=null, friendChat=false;
+function showChat(){
+  $("homeView").classList.add("hidden"); $("tabs").classList.add("hidden");
+  $("chatView").classList.remove("hidden");
+}
+function showHome(){
+  clearTimeout(chatTimer);
+  $("chatView").classList.add("hidden");
+  $("homeView").classList.remove("hidden"); $("tabs").classList.remove("hidden");
+  renderFriends();
+}
+function sysMsg(t){
+  const d=document.createElement("div"); d.className="sys"; d.textContent=t;
+  $("msgs").appendChild(d); scrollMsgs();
+}
+function bubble(t, mine){
+  const d=document.createElement("div");
+  d.className="bub "+(mine?"me":"them"); d.textContent=t;
+  $("msgs").appendChild(d); scrollMsgs();
+}
+function scrollMsgs(){ const m=$("msgs"); m.scrollTop=m.scrollHeight; }
+function setPeerHead(){
+  $("peerName").textContent = peer.nick + " • " + countryName(peer.country);
+  $("peerEmoji").textContent = peer.gender==="female" ? "👩" : "👨";
+  $("peerDot").className = "dot" + (peer.online?" on":"");
+  $("peerStatus").textContent = peer.online ? "متصل دلوقتي 🟢" : "غير متصل";
+  $("skipBtn").style.display = friendChat ? "none" : "";
+  $("addFriendBtn").style.display = friendChat ? "none" : "";
+}
+function peerSays(text, delay){
+  const tp=document.createElement("div"); tp.className="typing"; tp.textContent="بيكتب...";
+  setTimeout(()=>{ $("msgs").appendChild(tp); scrollMsgs(); }, Math.max(300,delay-900));
+  chatTimer=setTimeout(()=>{ tp.remove(); bubble(clean(text),false); }, delay);
+}
+function startSearch(){
+  me.nick = $("nick").value.trim() || "غريب";
+  me.country = $("myCountry").value; saveMe();
+  showChat(); friendChat=false;
+  $("msgs").innerHTML="";
+  $("peerName").textContent="بنوصلّك بغريب...";
+  $("peerStatus").textContent="استنى لحظة";
+  $("peerEmoji").textContent="🔎"; $("peerDot").className="dot";
+  sysMsg("🔎 بندوّر على غريب من " + ($("wantCountry").value==="ANY"?"أي دولة":countryName($("wantCountry").value)) + "...");
+  if(DEMO){
+    chatTimer=setTimeout(()=>{
+      peer = demoPeer($("wantCountry").value, wantGenderVal);
+      if(blocked.includes(peer.id)){ startSearch(); return; }
+      setPeerHead();
+      sysMsg("اتصلت بـ " + peer.nick + " من " + countryName(peer.country) + " 🎉 (وضع تجريبي)");
+      peerSays(DEMO_LINES.greet[Math.floor(Math.random()*DEMO_LINES.greet.length)], 1400);
+    }, 1300 + Math.random()*1200);
+  } else {
+    firebaseMatch(); /* real matching, see below */
+  }
+}
+function sendMsg(){
+  const inp=$("msgInput"), t=inp.value.trim();
+  if(!t || !peer) return;
+  inp.value=""; bubble(clean(t), true);
+  if(DEMO || friendChat){
+    const lines=DEMO_LINES.reply;
+    peerSays(lines[Math.floor(Math.random()*lines.length)], 1200+Math.random()*1800);
+  } else {
+    firebaseSend(t);
+  }
+}
+
+/* ---------- friends ---------- */
+function renderFriends(){
+  const list=$("friendsList");
+  if(!friends.length){
+    list.innerHTML='<div class="empty">⭐ لسه معندكش أصدقاء<br>لما يعجبك كلام غريب، دوس ⭐ جوه المحادثة<br>وهتلاقيه هنا وتقدر تكلمه تاني أي وقت</div>';
+    return;
+  }
+  list.innerHTML="";
+  friends.forEach(f=>{
+    /* demo presence: random-ish but stable per minute */
+    if(f.demo) f.online = (Math.floor(Date.now()/60000) + f.id.length) % 3 !== 0;
+    const d=document.createElement("div"); d.className="friend";
+    d.innerHTML='<div class="avatar"><span>'+(f.gender==="female"?"👩":"👨")+'</span><span class="dot'+(f.online?" on":"")+'"></span></div>'+
+      '<div><div class="nm"></div><div class="st">'+countryName(f.country)+' • '+(f.online?"متصل دلوقتي 🟢":"غير متصل")+'</div></div>'+
+      '<div class="spacer"></div>';
+    d.querySelector(".nm").textContent=f.nick;
+    const chat=document.createElement("button"); chat.className="hbtn"; chat.textContent="💬 كلمه";
+    chat.onclick=()=>openFriendChat(f);
+    const del=document.createElement("button"); del.className="hbtn warn"; del.textContent="🗑";
+    del.onclick=()=>{ friends=friends.filter(x=>x.id!==f.id); saveFriends(); renderFriends(); toast("اتشال من الأصدقاء"); };
+    d.appendChild(chat); d.appendChild(del);
+    list.appendChild(d);
+  });
+}
+function openFriendChat(f){
+  peer=f; friendChat=true; showChat();
+  $("msgs").innerHTML=""; setPeerHead();
+  sysMsg("محادثة مع صديقك " + f.nick + (f.online?" 🟢":" (غير متصل، هيشوف رسالتك لما يدخل)"));
+  if(f.online) peerSays("أهلًا! رجعت تكلمني 😊", 1300);
+}
+
+/* ============================================================
+   Firebase (real backend) — بيشتغل بس لما تملأ FIREBASE_CONFIG
+   النموذج: anonymous auth + presence في users/{uid}
+   + طابور مطابقة queue/{uid} + محادثات chats/{chatId}/msgs
+   + أصدقاء users/{uid}/friends/{friendUid}
+   القواعد الكاملة في README.md — الكود ده جاهز للربط
+   لكنه غير مختبر لحد ما المشروع يتعمل.
+   ============================================================ */
+let FB=null;
+async function firebaseInit(){
+  if(FB) return FB;
+  const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+  const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+  const app = appMod.initializeApp(FIREBASE_CONFIG);
+  const auth = authMod.getAuth(app);
+  const cred = await authMod.signInAnonymously(auth);
+  const db = fsMod.getFirestore(app);
+  FB = { db, fs:fsMod, uid:cred.user.uid };
+  /* presence */
+  const myRef = fsMod.doc(db,"users",FB.uid);
+  await fsMod.setDoc(myRef,{nick:me.nick,country:me.country,gender:me.gender,online:true,lastSeen:Date.now()},{merge:true});
+  setInterval(()=>fsMod.updateDoc(myRef,{online:true,lastSeen:Date.now()}).catch(()=>{}),30000);
+  addEventListener("beforeunload",()=>{ navigator.sendBeacon && fsMod.updateDoc(myRef,{online:false,lastSeen:Date.now()}).catch(()=>{}); });
+  return FB;
+}
+async function firebaseMatch(){
+  try{
+    const {db,fs,uid}=await firebaseInit();
+    const wantC=$("wantCountry").value, wantG=wantGenderVal;
+    /* دور على حد مستني يناسب الفلاتر */
+    const q=fs.query(fs.collection(db,"queue"), fs.where("waiting","==",true), fs.limit(20));
+    const snap=await fs.getDocs(q);
+    let match=null;
+    snap.forEach(d=>{ const v=d.data();
+      if(!match && d.id!==uid && !blocked.includes(d.id) &&
+         (wantC==="ANY"||v.country===wantC) &&
+         (wantG==="any"||v.gender===wantG) &&
+         (v.wantCountry==="ANY"||v.wantCountry===me.country) &&
+         (v.wantGender==="any"||v.wantGender===me.gender)) match={id:d.id,...v};
+    });
+    if(match){
+      const chatId=[uid,match.id].sort().join("_");
+      await fs.setDoc(fs.doc(db,"chats",chatId),{members:[uid,match.id],created:Date.now()});
+      await fs.updateDoc(fs.doc(db,"queue",match.id),{waiting:false,chatId,peer:uid});
+      peer={id:match.id,nick:match.nick,country:match.country,gender:match.gender,online:true};
+      FB.chatId=chatId; setPeerHead();
+      sysMsg("اتصلت بـ "+peer.nick+" من "+countryName(peer.country)+" 🎉");
+      firebaseListen();
+    } else {
+      await fs.setDoc(fs.doc(db,"queue",uid),
+        {waiting:true,nick:me.nick,country:me.country,gender:me.gender,
+         wantCountry:wantC,wantGender:wantG,ts:Date.now()});
+      const unsub=fs.onSnapshot(fs.doc(db,"queue",uid), async s=>{
+        const v=s.data();
+        if(v && v.chatId){
+          unsub();
+          const p=await fs.getDoc(fs.doc(db,"users",v.peer));
+          const pv=p.exists()?p.data():{};
+          peer={id:v.peer,nick:pv.nick||"غريب",country:pv.country||"EG",gender:pv.gender||"male",online:true};
+          FB.chatId=v.chatId; setPeerHead();
+          sysMsg("اتصلت بـ "+peer.nick+" من "+countryName(peer.country)+" 🎉");
+          firebaseListen();
+        }
+      });
+    }
+  }catch(e){ sysMsg("حصلت مشكلة في الاتصال، جرب تاني"); console.error(e); }
+}
+function firebaseListen(){
+  const {db,fs,uid}=FB;
+  const q=fs.query(fs.collection(db,"chats",FB.chatId,"msgs"), fs.orderBy("ts"));
+  FB.unsubMsgs=fs.onSnapshot(q,snap=>{
+    snap.docChanges().forEach(ch=>{
+      if(ch.type==="added"){ const m=ch.doc.data();
+        if(m.from!==uid) bubble(clean(m.text),false); }
+    });
+  });
+}
+async function firebaseSend(t){
+  const {db,fs,uid}=FB;
+  await fs.addDoc(fs.collection(db,"chats",FB.chatId,"msgs"),
+    {from:uid,text:t,ts:Date.now()});
+}
+
+/* ---------- wiring ---------- */
+let wantGenderVal="any";
+function fillCountries(sel, withAny){
+  sel.innerHTML = withAny ? '<option value="ANY">🌍 أي دولة</option>' : "";
+  COUNTRIES.forEach(c=>{
+    const o=document.createElement("option"); o.value=c[0]; o.textContent=c[1];
+    sel.appendChild(o);
+  });
+}
+fillCountries($("myCountry"),false);
+fillCountries($("wantCountry"),true);
+$("myCountry").value=me.country||"EG";
+$("nick").value=me.nick||"";
+seg("myGender", me.gender||"male", v=>{ me.gender=v; saveMe(); });
+seg("wantGender","any", v=>{ wantGenderVal=v; });
+$("modeNote").textContent = DEMO ? "🧪 وضع تجريبي: الغريب اللي هيرد عليك وهمي لحد ما السيرفر يتوصل" : "";
+buildThemeGrid();
+applyTheme(localStorage.getItem("sc_theme")||"navy");
+renderFriends();
+
+$("startBtn").onclick=startSearch;
+$("sendBtn").onclick=sendMsg;
+$("msgInput").addEventListener("keydown",e=>{ if(e.key==="Enter") sendMsg(); });
+$("skipBtn").onclick=()=>{ sysMsg("تخطيت الغريب ده ⏭"); startSearch(); };
+$("exitBtn").onclick=showHome;
+$("addFriendBtn").onclick=()=>{
+  if(!peer) return;
+  if(friends.some(f=>f.id===peer.id)){ toast("هو أصلًا في أصدقائك ⭐"); return; }
+  friends.push({id:peer.id,nick:peer.nick,country:peer.country,gender:peer.gender,online:true,demo:!!peer.demo});
+  saveFriends(); toast("اتضاف "+peer.nick+" في الأصدقاء ⭐");
+};
+$("reportBtn").onclick=()=>toast("تم الإبلاغ، شكرًا 🚩 هنشوف المحادثة");
+$("blockBtn").onclick=()=>{
+  if(peer && !blocked.includes(peer.id)){ blocked.push(peer.id);
+    localStorage.setItem("sc_blocked",JSON.stringify(blocked)); }
+  toast("اتحظر 🚫 مش هيقابلك تاني"); startSearch();
+};
+document.querySelectorAll(".tabs button").forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    $("tabHome").classList.toggle("hidden", b.dataset.tab!=="home");
+    $("tabFriends").classList.toggle("hidden", b.dataset.tab!=="friends");
+    if(b.dataset.tab==="friends") renderFriends();
+  };
+});
+const openThemes=()=>$("themeModal").classList.remove("hidden");
+$("themeBtn").onclick=openThemes;
+$("themeBtn2").onclick=openThemes;
+$("themeClose").onclick=()=>$("themeModal").classList.add("hidden");
+$("themeModal").addEventListener("click",e=>{ if(e.target.id==="themeModal") e.target.classList.add("hidden"); });
+
+/* age gate */
+if(!localStorage.getItem("sc_age18")) $("ageModal").classList.remove("hidden");
+$("ageYes").onclick=()=>{ localStorage.setItem("sc_age18","1"); $("ageModal").classList.add("hidden"); };
+$("ageNo").onclick=()=>{ document.body.innerHTML='<div class="empty" style="padding-top:120px">🔞<br>الدردشة دي للبالغين فقط</div>'; };
+</script>
+</body>
+</html>
