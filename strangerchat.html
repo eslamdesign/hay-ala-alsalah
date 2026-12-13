@@ -471,8 +471,8 @@ function peerSays(text, delay){
   setTimeout(()=>{ $("msgs").appendChild(tp); scrollMsgs(); }, Math.max(300,delay-900));
   chatTimer=setTimeout(()=>{ tp.remove(); bubble(clean(text),false); }, delay);
 }
-/* ---------- AI fallback companion (after 60s with no real match) ---------- */
-const AI_WAIT_MS = 60000;
+/* ---------- AI fallback companion (after 10s with no real match) ---------- */
+const AI_WAIT_MS = 10000;
 let aiTimer=null, aiActive=false, aiNoticeShown=false, aiTurn=0, aiSession=0;
 let currentWant={c:"ANY",g:"any"};
 function clearAiTimer(){ if(aiTimer){ clearTimeout(aiTimer); aiTimer=null; } }
@@ -599,7 +599,7 @@ function startSearch(){
     }, 1300 + Math.random()*1200);
   } else {
     firebaseMatch(); /* real matching, see below */
-    /* لو مفيش حد حقيقي بعد دقيقة، وصّله بالصديق الذكي */
+    /* لو مفيش حد حقيقي بعد 10 ثواني، وصّله بالصديق الذكي */
     aiTimer=setTimeout(()=>{ if(!peer && !friendChat) connectAi(); }, AI_WAIT_MS);
   }
 }
